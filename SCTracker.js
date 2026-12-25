@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         SoundCloud Media Feed Tracker
-// @version      3.0.0
+// @version      3.1.0
 // @author       LucasTavaresA
 // @license      GPL-3.0-or-later
 // @namespace    https://github.com/LucasTavaresA/sc-tracker
@@ -37,6 +37,7 @@
 
     const STORE_NAME = 'tracks';
     const MARK_CLASS = 'sc-played-track';
+    const FEED_CLASS = 'sc-tracker-feed';
     let db = null;
     let historyPromise = null;
     let setupPromise = null;
@@ -385,9 +386,8 @@
                 });
             }
         });
-        const feed = document.querySelector('.lazyLoadingList__list') ?? document.body;
 
-        feedObserver.observe(feed, {
+        feedObserver.observe(document.body, {
             childList: true,
             subtree: true
         });
@@ -479,39 +479,47 @@
         );
     }
 
-    if (window.location.href.startsWith("https://soundcloud.com/feed")) {
-        const style = document.createElement('style');
-        style.textContent = `
-            a.${MARK_CLASS} {
-                color: #f70 !important;
-                text-decoration: underline !important;
-            }
+    const style = document.createElement('style');
+    style.textContent = `
+        .${FEED_CLASS} a.${MARK_CLASS} {
+            color: #f70 !important;
+            text-decoration: underline !important;
+        }
 
-            /* keep buttons in place when playing */
-            .visualSound.streamContext.playing .visualSound__wrapper {
-                min-height: 160px !important;
-                position: relative !important;
-                padding: 90px 16px 8px !important;
-                margin-left: 8px !important;
-            }
+        /* keep buttons in place when playing */
+        .${FEED_CLASS} .visualSound.streamContext.playing .visualSound__wrapper {
+            min-height: 160px !important;
+            position: relative !important;
+            padding: 90px 16px 8px !important;
+            margin-left: 8px !important;
+        }
 
-            /* keep cover from expanding when playing */
-            .visuals.playing.streamContext {
-                height: 160px !important;
-            }
+        /* keep cover from expanding when playing */
+        .${FEED_CLASS} .visuals.playing.streamContext {
+            height: 160px !important;
+        }
 
-            /* hide cover */
-            .visuals__container.visible {
-                opacity: 0 !important;
-            }
+        /* hide cover */
+        .${FEED_CLASS} .visuals__container.visible {
+            opacity: 0 !important;
+        }
 
-            /* keep progress bar in place */
-            .visualSound__progress {
-                position: static !important;
-            }
-        `;
-        document.head.appendChild(style);
+        /* keep progress bar in place */
+        .${FEED_CLASS} .visualSound__progress {
+            position: static !important;
+        }
+    `;
+    document.head.appendChild(style);
+
+    function updateFeedClass() {
+        document.documentElement.classList.toggle(
+            FEED_CLASS,
+            window.location.pathname.startsWith('/feed')
+        );
     }
+
+    updateFeedClass();
+    window.navigation?.addEventListener('currententrychange', updateFeedClass);
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', startTracker, { once: true });
